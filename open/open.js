@@ -1,0 +1,121 @@
+/* Open 2027 plan — owners.shortstay.family/open/
+   Opened from the buttons in the Family Suite's Open 2027 email to an owner (sent from reservations@shortstay.family).
+   The link carries the plan in #m= (base64url JSON):
+   {v:1, t: token, h: hook, b: brand (sssa|efhh|stapc), p: property, o: owner first name,
+    st: [{w: "11 January 2027", pr: "£12,500", x: "10 nights £15,000" (optional), d: "what happens then"}],
+    n: note under the plan, ph: phone}
+   and optionally &a=agree|suggest|call (the email button pressed).
+   The owner's answer posts {kind:"owner-approval", t, act, note, at} to the same Zapier workflow as repair approvals
+   ("Family Suite — owner approvals"), which saves it for the Family Suite:
+     agree   → act "approve"  (the whole plan, including our discretion from May)
+     suggest → act "decline"  with the owner's price in the note ("Suggested price: £…")
+     call    → act "call"
+   Nothing is stored on this site. Prices we act on always come from the Suite, never from this page. #demo shows a sample. */
+(function () {
+  "use strict";
+  var BRANDS = {
+    sssa: { n: "Short Stay St Andrews", img: "../img/brand-sssa.png" },
+    efhh: { n: "East Fife Holiday Homes", img: "../img/brand-efhh.png" },
+    stapc: { n: "St Andrews Property Co", img: "../img/brand-stapc.png" }
+  };
+  var HOOK_OK = /^https:\/\/hooks\.zapier\.com\/hooks\/catch\/\d+\/[A-Za-z0-9]+\/?$/;
+  var DEMO = { v: 1, t: "DEMOdemoDEMOdemo0000", h: "", b: "sssa", p: "Flat 2, 9 North Street", o: "Alex", ph: "01334 845 845", demo: true,
+    st: [{ w: "11 January 2027", pr: "£9,250", x: "", d: "Open week offered on our websites, Open Experiences, Airbnb, Booking.com and Vrbo — a 7-night minimum, non-refundable." },
+         { w: "11 April 2027", pr: "£8,500", x: "", d: "We reduce the minimum stay to the right length for demand at that point." },
+         { w: "From 11 May 2027", pr: "", x: "", d: "We adjust the price and minimum stay at our discretion to give your home the best chance of booking." }],
+    n: "Prices are your rental for the stay — the rate our standard commission is calculated from." };
+  var app = document.getElementById("app");
+  function el(tag, a, kids) {
+    var n = document.createElement(tag); a = a || {};
+    Object.keys(a).forEach(function (k) {
+      if (k === "text") n.textContent = a[k];
+      else if (k === "on") Object.keys(a.on).forEach(function (ev) { n.addEventListener(ev, a.on[ev]); });
+      else if (a[k] === true) n.setAttribute(k, "");
+      else if (a[k] !== false && a[k] != null) n.setAttribute(k, a[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function str(v, max) { return String(v == null ? "" : v).slice(0, max || 200); }
+  function b64u(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(out);
+  }
+  var P = {};
+  function read() {
+    location.hash.replace(/^#/, "").split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) P[kv.slice(0, i)] = kv.slice(i + 1); else if (kv) P[kv] = ""; });
+    if ("demo" in P) return DEMO;
+    var m = JSON.parse(b64u(P.m || ""));
+    if (!m || m.v !== 1 || !/^[A-Za-z0-9_-]{16,64}$/.test(m.t || "") || !Array.isArray(m.st) || !m.st.length) throw new Error("bad");
+    return { v: 1, t: m.t, h: HOOK_OK.test(m.h || "") ? m.h : "", b: BRANDS[m.b] ? m.b : "sssa", p: str(m.p, 160), o: str(m.o, 40), ph: str(m.ph, 30) || "01334 845 845",
+      st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
+  }
+  var M, S = { act: "", note: "", sug: "", open: false, sending: false, err: "" };
+  function head(t) { var B = BRANDS[M.b]; return el("div", { class: "top" }, [el("div", {}, [el("div", { class: "eyebrow", text: B.n + " · " + M.p }), el("h1", { text: t })]), el("img", { src: B.img, alt: B.n })]); }
+  function sugVal() { var v = String(S.sug).replace(/[£,\s]/g, ""); if (v === "") return null; if (!/^\d{2,7}(\.\d{1,2})?$/.test(v)) return NaN; return Math.round(+v); }
+  function render() {
+    app.textContent = "";
+    var card = el("div", { class: "card" });
+    card.appendChild(head("Your Open week plan"));
+    if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
+    card.appendChild(el("p", { text: (M.o ? "Hi " + M.o + ", h" : "H") + "ere's our plan for Open week at " + M.p + " (The 155th Open, St Andrews, 11–18 July 2027)." }));
+    card.appendChild(el("ul", { class: "plan" }, M.st.map(function (s) {
+      return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, el("span", { class: "what", text: s.d })])]);
+    })));
+    if (M.n) card.appendChild(el("p", { class: "muted small", text: M.n }));
+    if (S.err) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
+    card.appendChild(el("div", { class: "btns" }, [
+      el("button", { class: "btn primary report big", type: "button", disabled: S.sending, text: S.sending && S.act === "agree" ? "Sending…" : "Yes — I agree to the full plan", on: { click: function () { send("agree"); } } })
+    ]));
+    card.appendChild(el("p", { class: "muted small", text: "Agreeing covers every step above, including our discretion from May, until your home is booked for Open week. We'll let you know when it is." }));
+    var nt = el("textarea", { id: "o-nt", rows: "2", maxlength: "1000", placeholder: "Anything you'd like us to know (optional)" }); nt.value = S.note;
+    nt.addEventListener("input", function () { S.note = nt.value; });
+    if (S.open) {
+      var si = el("input", { id: "o-sug", type: "text", inputmode: "numeric", maxlength: "10", placeholder: "e.g. 9000", autocomplete: "off" }); si.value = S.sug;
+      si.addEventListener("input", function () { S.sug = si.value; });
+      card.appendChild(el("div", { class: "fld" }, [
+        el("label", { for: "o-sug" }, [el("b", { text: "The price you'd prefer for Open week (7 nights)" })]),
+        el("div", { class: "sugrow" }, [el("span", { text: "£" }), si, el("span", { class: "muted small", text: "your rental for the week" })]),
+        nt,
+        el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "suggest" ? "Sending…" : "Send my price", on: { click: function () { send("suggest"); } } })])
+      ]));
+    } else card.appendChild(el("div", { class: "fld" }, [nt]));
+    card.appendChild(el("div", { class: "btns mt" }, [
+      S.open ? null : el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest another price", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-sug"); if (g) g.focus(); } } }),
+      el("button", { class: "btn report", type: "button", disabled: S.sending, text: S.sending && S.act === "call" ? "Sending…" : "Call me first", on: { click: function () { send("call"); } } })
+    ]));
+    card.appendChild(el("p", { class: "muted small", text: "Questions? Call " + M.ph + " or reply to our email." }));
+    card.appendChild(el("p", { class: "legal", text: "Short Stay Family, St Andrews Property Co and East Fife Holiday Homes are trading names of Short Stay St Andrews Ltd." }));
+    app.appendChild(card);
+  }
+  function send(act) {
+    S.act = act; S.err = "";
+    var note = S.note.trim(), v = null;
+    if (act === "suggest") {
+      v = sugVal();
+      if (v === null || v !== v || v < 100) { S.err = "Please enter the price you'd prefer for the week, in pounds — e.g. 9000."; render(); var g = document.getElementById("o-sug"); if (g) g.focus(); return; }
+      note = "Suggested price: £" + v + " for Open week (7 nights)" + (note ? ". " + note : "");
+    }
+    var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
+    if (M.demo || !M.h) { done(v); return; }
+    S.sending = true; render();
+    var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) };
+    fetch(M.h, opts).then(function (r) { if (!r.ok) throw new Error("http"); })
+      .catch(function () { return fetch(M.h, Object.assign({ mode: "no-cors" }, opts)); })
+      .then(function () { done(v); })
+      .catch(function () { S.sending = false; S.err = "Sorry, that didn't go through. Please try again, reply to our email or call " + M.ph + "."; render(); });
+  }
+  function done(v) {
+    app.textContent = "";
+    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — price received" : "We'll call you";
+    var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
+      : S.act === "suggest" ? "We've got your price of £" + v + " for the week. Our reservations team will look at it and be in touch."
+      : "Our reservations team will call you to talk the plan through before anything changes.";
+    app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Call " + M.ph + "." })]));
+    window.scrollTo(0, 0);
+  }
+  try { M = read(); if (P.a === "suggest") S.open = true; render(); if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-sug"); if (g) g.focus(); } }
+  catch (e) { app.textContent = ""; app.appendChild(el("div", { class: "card" }, [el("h1", { text: "This link isn't complete" }), el("p", { text: "Please use the buttons in our email, reply to it, or call us on 01334 845 845." })])); }
+})();
