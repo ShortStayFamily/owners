@@ -10,7 +10,7 @@
      agree   → act "approve"  (the whole plan, including our discretion from May)
      suggest → act "decline"  with the owner's own figures in the note, one per plan date, the same dates as our plan
                ("Suggested prices: 11 January 2027 £9000, min 7 nights; 11 April 2027 £8500, min 4 nights; …")
-     call    → act "call"
+     call    → act "call" (no longer offered — all contact by email, 15 Dec 2026)
    Nothing is stored on this site. Prices we act on always come from the Suite, never from this page. #demo shows a sample. */
 (function () {
   "use strict";
@@ -98,11 +98,11 @@
         el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "suggest" ? "Sending…" : "Send my figures", on: { click: function () { send("suggest"); } } })])
       ]));
     } else card.appendChild(el("div", { class: "fld" }, [nt]));
-    card.appendChild(el("div", { class: "btns mt" }, [
-      S.open ? null : el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest my own figures", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-pr0"); if (g) g.focus(); } } }),
-      el("button", { class: "btn report", type: "button", disabled: S.sending, text: S.sending && S.act === "call" ? "Sending…" : "Call me first", on: { click: function () { send("call"); } } })
+    /* no "Call me first": all owner contact about the Open is by email (Jordan, 15 Dec 2026) */
+    if (!S.open) card.appendChild(el("div", { class: "btns mt" }, [
+      el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest my own figures", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-pr0"); if (g) g.focus(); } } })
     ]));
-    card.appendChild(el("p", { class: "muted small", text: "Questions? Call " + M.ph + " or reply to our email." }));
+    card.appendChild(el("p", { class: "muted small", text: "Questions? Just reply to our email." }));
     card.appendChild(el("p", { class: "legal", text: "Short Stay Family, St Andrews Property Co and East Fife Holiday Homes are trading names of Short Stay St Andrews Ltd." }));
     app.appendChild(card);
   }
@@ -121,7 +121,7 @@
     fetch(M.h, opts).then(function (r) { if (!r.ok) throw new Error("http"); })
       .catch(function () { return fetch(M.h, Object.assign({ mode: "no-cors" }, opts)); })
       .then(function () { done(v); })
-      .catch(function () { S.sending = false; S.err = "Sorry, that didn't go through. Please try again, reply to our email or call " + M.ph + "."; render(); });
+      .catch(function () { S.sending = false; S.err = "Sorry, that didn't go through. Please try again or reply to our email."; render(); });
   }
   function done(v) {
     app.textContent = "";
@@ -129,9 +129,9 @@
     var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
       : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our reservations team will look at them and be in touch."
       : "Our reservations team will call you to talk the plan through before anything changes.";
-    app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Call " + M.ph + "." })]));
+    app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Just reply to our email." })]));
     window.scrollTo(0, 0);
   }
   try { M = read(); if (P.a === "suggest") S.open = true; render(); if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-pr0"); if (g) g.focus(); } }
-  catch (e) { app.textContent = ""; app.appendChild(el("div", { class: "card" }, [el("h1", { text: "This link isn't complete" }), el("p", { text: "Please use the buttons in our email, reply to it, or call us on 01334 845 845." })])); }
+  catch (e) { app.textContent = ""; app.appendChild(el("div", { class: "card" }, [el("h1", { text: "This link isn't complete" }), el("p", { text: "Please use the buttons in our email, or simply reply to it." })])); }
 })();
