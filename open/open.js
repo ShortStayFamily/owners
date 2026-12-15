@@ -8,7 +8,8 @@
    The owner's answer posts {kind:"owner-approval", t, act, note, at} to the same Zapier workflow as repair approvals
    ("Family Suite — owner approvals"), which saves it for the Family Suite:
      agree   → act "approve"  (the whole plan, including our discretion from May)
-     suggest → act "decline"  with the owner's price in the note ("Suggested price: £…")
+     suggest → act "decline"  with the owner's own figures in the note, one per plan date, the same dates as our plan
+               ("Suggested prices: 11 January 2027 £9000, min 7 nights; 11 April 2027 £8500, min 4 nights; …")
      call    → act "call"
    Nothing is stored on this site. Prices we act on always come from the Suite, never from this page. #demo shows a sample. */
 (function () {
@@ -52,15 +53,24 @@
     return { v: 1, t: m.t, h: HOOK_OK.test(m.h || "") ? m.h : "", b: BRANDS[m.b] ? m.b : "sssa", p: str(m.p, 160), o: str(m.o, 40), ph: str(m.ph, 30) || "01334 845 845",
       st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
   }
-  var M, S = { act: "", note: "", sug: "", open: false, sending: false, err: "" };
+  var M, S = { act: "", note: "", sug: [], open: false, sending: false, err: "" };
   function head(t) { var B = BRANDS[M.b]; return el("div", { class: "top" }, [el("div", {}, [el("div", { class: "eyebrow", text: B.n + " · " + M.p }), el("h1", { text: t })]), el("img", { src: B.img, alt: B.n })]); }
-  function sugVal() { var v = String(S.sug).replace(/[£,\s]/g, ""); if (v === "") return null; if (!/^\d{2,7}(\.\d{1,2})?$/.test(v)) return NaN; return Math.round(+v); }
+  function num(x, lo, hi) { var v = String(x == null ? "" : x).replace(/[£,\s]/g, ""); if (v === "") return null; if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) return NaN; v = Math.round(+v); return v < lo || v > hi ? NaN : v; }
+  function sugRow(i) { return S.sug[i] = S.sug[i] || { pr: "", min: "" }; }
+  /* the owner's own figures: a price and a minimum stay for each of the same dates as our plan (Jordan, 15 Dec 2026) */
+  function sugRows() {
+    var out = [], bad = -1;
+    M.st.forEach(function (s, i) { var r = sugRow(i), pr = num(r.pr, 100, 9999999), mn = num(r.min, 1, 14);
+      if (pr !== pr || mn !== mn) { if (bad < 0) bad = i; return; }
+      if (pr != null || mn != null) out.push({ w: s.w, pr: pr, min: mn }); });
+    return { rows: out, bad: bad };
+  }
   function render() {
     app.textContent = "";
     var card = el("div", { class: "card" });
     card.appendChild(head("Your Open week plan"));
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
-    card.appendChild(el("p", { text: (M.o ? "Hi " + M.o + ", h" : "H") + "ere's our plan for Open week at " + M.p + " (The 155th Open, St Andrews, 11–18 July 2027)." }));
+    card.appendChild(el("p", { text: (M.o ? "Hi " + M.o + ", a" : "A") + "s we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week." }));
     card.appendChild(el("ul", { class: "plan" }, M.st.map(function (s) {
       return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, el("span", { class: "what", text: s.d })])]);
     })));
@@ -73,17 +83,23 @@
     var nt = el("textarea", { id: "o-nt", rows: "2", maxlength: "1000", placeholder: "Anything you'd like us to know (optional)" }); nt.value = S.note;
     nt.addEventListener("input", function () { S.note = nt.value; });
     if (S.open) {
-      var si = el("input", { id: "o-sug", type: "text", inputmode: "numeric", maxlength: "10", placeholder: "e.g. 9000", autocomplete: "off" }); si.value = S.sug;
-      si.addEventListener("input", function () { S.sug = si.value; });
+      var rows = M.st.map(function (s, i) { var r = sugRow(i);
+        var pi = el("input", { id: "o-pr" + i, type: "text", inputmode: "numeric", maxlength: "10", placeholder: "e.g. 9000", autocomplete: "off", "aria-label": "Price from " + s.w.replace(/^From /, "") });
+        var mi = el("input", { id: "o-mn" + i, type: "text", inputmode: "numeric", maxlength: "2", placeholder: i === 0 ? "7" : "", autocomplete: "off", class: "mn", "aria-label": "Minimum stay from " + s.w.replace(/^From /, "") });
+        pi.value = r.pr; mi.value = r.min;
+        pi.addEventListener("input", function () { r.pr = pi.value; }); mi.addEventListener("input", function () { r.min = mi.value; });
+        return el("tr", {}, [el("th", { scope: "row", text: s.w }), el("td", {}, [el("span", { class: "sugrow" }, [el("span", { text: "£" }), pi])]), el("td", {}, [el("span", { class: "sugrow" }, [mi, el("span", { class: "muted small", text: "nights" })])])]);
+      });
       card.appendChild(el("div", { class: "fld" }, [
-        el("label", { for: "o-sug" }, [el("b", { text: "The price you'd prefer for Open week (7 nights)" })]),
-        el("div", { class: "sugrow" }, [el("span", { text: "£" }), si, el("span", { class: "muted small", text: "your rental for the week" })]),
+        el("b", { text: "Your own figures" }),
+        el("p", { class: "muted small", text: "Give us the price for the week (your rental) and the minimum stay you'd like at each of the same dates as our plan. Leave a line blank to keep ours." }),
+        el("table", { class: "sugt" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "From" }), el("th", { text: "Price for the week" }), el("th", { text: "Minimum stay" })])]), el("tbody", {}, rows)]),
         nt,
-        el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "suggest" ? "Sending…" : "Send my price", on: { click: function () { send("suggest"); } } })])
+        el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "suggest" ? "Sending…" : "Send my figures", on: { click: function () { send("suggest"); } } })])
       ]));
     } else card.appendChild(el("div", { class: "fld" }, [nt]));
     card.appendChild(el("div", { class: "btns mt" }, [
-      S.open ? null : el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest another price", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-sug"); if (g) g.focus(); } } }),
+      S.open ? null : el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest my own figures", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-pr0"); if (g) g.focus(); } } }),
       el("button", { class: "btn report", type: "button", disabled: S.sending, text: S.sending && S.act === "call" ? "Sending…" : "Call me first", on: { click: function () { send("call"); } } })
     ]));
     card.appendChild(el("p", { class: "muted small", text: "Questions? Call " + M.ph + " or reply to our email." }));
@@ -94,9 +110,9 @@
     S.act = act; S.err = "";
     var note = S.note.trim(), v = null;
     if (act === "suggest") {
-      v = sugVal();
-      if (v === null || v !== v || v < 100) { S.err = "Please enter the price you'd prefer for the week, in pounds — e.g. 9000."; render(); var g = document.getElementById("o-sug"); if (g) g.focus(); return; }
-      note = "Suggested price: £" + v + " for Open week (7 nights)" + (note ? ". " + note : "");
+      v = sugRows();
+      if (v.bad >= 0 || !v.rows.length) { S.err = v.bad >= 0 ? "Please check the line for " + M.st[v.bad].w + ": the price in pounds (e.g. 9000) and the minimum stay in nights (1 to 14)." : "Please enter at least one price or minimum stay."; render(); var g = document.getElementById("o-pr" + Math.max(0, v.bad)); if (g) g.focus(); return; }
+      note = "Suggested prices: " + v.rows.map(function (r) { return r.w + (r.pr != null ? " £" + r.pr : "") + (r.min != null ? ", min " + r.min + " nights" : ""); }).join("; ") + (note ? ". " + note : "");
     }
     var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
     if (M.demo || !M.h) { done(v); return; }
@@ -109,13 +125,13 @@
   }
   function done(v) {
     app.textContent = "";
-    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — price received" : "We'll call you";
+    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : "We'll call you";
     var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
-      : S.act === "suggest" ? "We've got your price of £" + v + " for the week. Our reservations team will look at it and be in touch."
+      : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our reservations team will look at them and be in touch."
       : "Our reservations team will call you to talk the plan through before anything changes.";
     app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Call " + M.ph + "." })]));
     window.scrollTo(0, 0);
   }
-  try { M = read(); if (P.a === "suggest") S.open = true; render(); if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-sug"); if (g) g.focus(); } }
+  try { M = read(); if (P.a === "suggest") S.open = true; render(); if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-pr0"); if (g) g.focus(); } }
   catch (e) { app.textContent = ""; app.appendChild(el("div", { class: "card" }, [el("h1", { text: "This link isn't complete" }), el("p", { text: "Please use the buttons in our email, reply to it, or call us on 01334 845 845." })])); }
 })();

@@ -9,3 +9,10 @@
 .fld .sugrow input[type=text]{width:160px;flex:none}
 @media (max-width:520px){.plan li{grid-template-columns:1fr;gap:4px}}
 .mt{margin-top:12px}
+
+.sugt{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:15px}
+.sugt th,.sugt td{text-align:left;padding:6px 8px 6px 0;vertical-align:middle;border-top:1px solid #E4E0D2}
+.sugt thead th{border-top:0;font-size:12px;color:#5d6873;font-weight:600}
+.sugt tbody th{white-space:nowrap;font-weight:700}
+.fld .sugt .sugrow input[type=text]{width:7.5em}.fld .sugt .sugrow input.mn[type=text]{width:3.5em}
+@media (max-width:520px){.sugt tbody th{white-space:normal}.fld .sugt .sugrow input[type=text]{width:6em}}
