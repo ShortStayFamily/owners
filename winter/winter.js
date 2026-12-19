@@ -12,18 +12,17 @@
   var PHONE = "01334 845 845", MAIL = "clients@shortstay.family";
   var DEMO = { v: 1, t: "DEMOdemoDEMOdemo0000", h: "", b: "sssa", n: "Fiona", p: ["3 Rose Wynd", "Harbour View, Cellardyke"], demo: true };
   var SECT = [
-    { k: "clean", h: "Winter deep clean and maintenance", w: "Done in the quieter months, with minimal disruption to bookings.", items: [
-      ["deep", "Winter deep clean", "A thorough clean after the busy season"],
-      ["power", "Power washing", "Paths, patios, driveways and outside areas"],
-      ["carpet", "Carpet and upholstery cleaning", "A one-off clean this winter"],
-      ["repairs", "Remedial repairs and preventative maintenance", "Small repairs and checks before the season starts"],
-      ["regular", "Regular or quarterly carpet and upholstery cleaning", "Booked in through the year"]] },
-    { k: "report", h: "Property condition report", w: "A report on your property's condition and presentation, with recommended maintenance, improvements or upgrades to choose from.", items: [
+    { k: "clean", h: "Winter cleaning", w: "Done in the quieter months, with minimal disruption to bookings. We'll get a quote for each service you tick and send it to you to approve.", items: [
+      ["deep", "Winter deep clean", "A thorough clean of the whole property after the busy season"],
+      ["carpet", "Carpet and upholstery clean", "A deep clean of carpets and soft furnishings this winter"],
+      ["oven", "Oven clean", "Oven, hob and extractor filters, cleaned ready for the new season"],
+      ["power", "Power washing", "Paths, patios, driveways and outside areas"]] },
+    { k: "report", h: "Property condition report", w: "A report on your property's condition and presentation, with recommended maintenance, repairs, improvements or upgrades to choose from. We'll get a quote for the report and send it to you to approve.", items: [
       ["report", "Yes, please send me a winter condition report", "We'll prioritise owners ready to take recommendations forward"]] },
-    { k: "outdoor", h: "Gardens, windows and landscaping", w: "Get in touch early so we can schedule the work ahead of the 2027 season.", items: [
-      ["garden", "Seasonal garden work", ""],
-      ["landscape", "Landscaping", ""],
-      ["windows", "Extra window cleaning", ""]] },
+    { k: "outdoor", h: "Gardens, windows and landscaping", w: "Tick what you'd like and one of our contractors will visit to see what's needed, then quote for each service. We'll send you the quote to approve, and once you're happy we'll book the work in ahead of the 2027 season and let you know when it's done. Spring dates fill up quickly, so the earlier you let us know, the better.", items: [
+      ["garden", "Seasonal garden work", "Cutting back, weeding, clearing leaves and tidying lawns, beds and paths, ready for spring"],
+      ["landscape", "Landscaping", "Larger projects, such as new planting, paving or reshaping an area. We'll talk through what you'd like before we ask for a quote"],
+      ["windows", "Extra window cleaning", "An extra window clean ahead of the new season, on top of any regular cleans"]] },
     { k: "heating", h: "Smart heating control", w: "Using Seam, compatible smart thermostats connect to our booking system, so the heating is turned down between stays and during empty periods, then warmed up again before guests arrive. Estimated cost £10 + VAT a month.", items: [
       ["heating", "Yes, I'm interested in smart heating control", "Lower energy bills through greater control of heating between stays and during voids"]] }
   ];
@@ -71,7 +70,7 @@
     var card = el("div", { class: "card" });
     card.appendChild(head("Winter works"));
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
-    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter. The works are chargeable: one of our contractors will quote first, and we'll send you the quote to approve." }));
+    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter. The works are chargeable, so we'll get a quote for each service you tick and send it to you to approve before anything is booked." }));
     if (M.p.length > 1) {
       card.appendChild(el("h2", { text: "Which properties?" }));
       var pl = el("div", { class: "list" });
