@@ -1,5 +1,5 @@
 /* Winter works requests — owners.shortstay.family/winter/
-   Opened from the Request buttons in the quarterly Owner Update (Brevo). Each owner's link carries a summary in #m=
+   Opened from the Request a quote buttons in the quarterly Owner Update (Brevo). Each owner's link carries a summary in #m=
    (base64url JSON): {v:1, t: token, h: hook, b: "sssa"|"efhh", n: first name, p: [property names], x: expiry YYYY-MM-DD}
    and optionally &s=clean|report|outdoor (the section whose button they pressed, opened first). Nothing is sent until
    they press Send here, so email link scanners can't request anything. The press posts
@@ -18,7 +18,7 @@
       ["carpet", "Carpet and upholstery cleaning", "A one-off clean this winter"],
       ["repairs", "Remedial repairs and preventative maintenance", "Small repairs and checks before the season starts"],
       ["regular", "Regular or quarterly carpet and upholstery cleaning", "Booked in through the year"]] },
-    { k: "report", h: "Property condition report", w: "Your property manager visits, then sends you the report with recommended maintenance, improvements or upgrades to choose from.", items: [
+    { k: "report", h: "Property condition report", w: "A report on your property's condition and presentation, with recommended maintenance, improvements or upgrades to choose from.", items: [
       ["report", "Yes, please send me a winter condition report", "We'll prioritise owners ready to take recommendations forward"]] },
     { k: "outdoor", h: "Gardens, windows and landscaping", w: "Get in touch early so we can schedule the work ahead of the 2027 season.", items: [
       ["garden", "Seasonal garden work", ""],
@@ -69,7 +69,7 @@
     var card = el("div", { class: "card" });
     card.appendChild(head("Winter works"));
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
-    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter and we'll be in touch with details and a quote." }));
+    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter. Each item is chargeable: one of our contractors will quote first, and we'll send you the quote to approve." }));
     if (M.p.length > 1) {
       card.appendChild(el("h2", { text: "Which properties?" }));
       var pl = el("div", { class: "list" });
@@ -90,9 +90,9 @@
     var nt = el("textarea", { rows: "3", maxlength: "1000", placeholder: "Dates to avoid, access, or anything you'd like us to know (optional)" }); nt.value = S.note;
     nt.addEventListener("input", function () { S.note = nt.value; });
     card.appendChild(nt);
-    card.appendChild(el("p", { class: "muted small", text: "Nothing goes ahead without your approval. Work outside your management or cleaning fees is quoted for you to approve first." }));
+    card.appendChild(el("p", { class: "muted small", text: "These services are chargeable and not part of your management or cleaning fees. Nothing is booked until you've approved the quote." }));
     if (S.err) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
-    card.appendChild(el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending ? "Sending…" : "Send my request", on: { click: send } })]));
+    card.appendChild(el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending ? "Sending…" : "Request my quotes", on: { click: send } })]));
     card.appendChild(el("p", { class: "muted small" }, ["Questions? Email ", el("a", { href: "mailto:" + MAIL, text: MAIL }), " or call " + PHONE + "."]));
     card.appendChild(legal());
     app.appendChild(card);
@@ -119,7 +119,7 @@
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing was sent." }));
     card.appendChild(el("div", { class: "tick" }, [el("span", { text: "✓" })]));
     card.appendChild(el("p", {}, [el("b", { text: "Thanks, " + M.n + " — we've got your request." })]));
-    card.appendChild(el("p", { text: "Your property manager will be in touch with details and a quote. Nothing goes ahead without your approval." }));
+    card.appendChild(el("p", { text: "One of our contractors will quote for what you've asked for, and we'll send you the quote to approve. Nothing is booked until you've approved it." }));
     card.appendChild(el("p", { class: "muted small", text: "Want to change something? Just open the link in our email again and send it again — we'll use your latest answers." }));
     card.appendChild(legal());
     app.appendChild(card);
