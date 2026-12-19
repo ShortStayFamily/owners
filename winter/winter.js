@@ -1,4 +1,4 @@
-/* Winter works requests (+ smart heating interest, "heating", 19 Dec 2026) — owners.shortstay.family/winter/
+/* Winter works requests (+ smart heating, sale and investment interest: "heating", "sale", "saleOther", "invest", 19 Dec 2026) — owners.shortstay.family/winter/
    Opened from the Request a quote buttons in the quarterly Owner Update (Brevo). Each owner's link carries a summary in #m=
    (base64url JSON): {v:1, t: token, h: hook, b: "sssa"|"efhh", n: first name, p: [property names], x: expiry YYYY-MM-DD}
    and optionally &s=clean|report|outdoor (the section whose button they pressed, opened first). Nothing is sent until
@@ -24,7 +24,12 @@
       ["landscape", "Landscaping", "Larger projects, such as new planting, paving or reshaping an area. We'll talk through what you'd like before we ask for a quote"],
       ["windows", "Extra window cleaning", "An extra window clean ahead of the new season, on top of any regular cleans"]] },
     { k: "heating", h: "Smart heating control", w: "Using Seam, compatible smart thermostats connect to our booking system, so the heating is turned down between stays and during empty periods, then warmed up again before guests arrive. Estimated cost £10 + VAT a month.", items: [
-      ["heating", "Yes, I'm interested in smart heating control", "Lower energy bills through greater control of heating between stays and during voids"]] }
+      ["heating", "Yes, I'm interested in smart heating control", "Lower energy bills through greater control of heating between stays and during voids"]] },
+    { k: "sale", h: "Properties for sale", w: "We currently have two properties in our portfolio for sale, fully licensed and ready to go.", items: [
+      ["sale", "Please send me the details", "We'll email you the details of both properties"],
+      ["other", "I know someone who might be interested", "Tell us how to reach them in the box below, or pass on our email address"]] },
+    { k: "invest", h: "Future investment opportunities", w: "We're looking at future property investment opportunities, which may include an investment syndicate for sophisticated investors.", fine: "This is not an offer or invitation to invest.", items: [
+      ["invest", "Keep me informed about future investment opportunities", "We'll be in touch as opportunities develop"]] }
   ];
   var app = document.getElementById("app");
   function el(tag, a, kids) {
@@ -86,14 +91,15 @@
       var l = el("div", { class: "list" });
       s.items.forEach(function (it) { var id = s.k + ":" + it[0]; l.appendChild(row(S.pick[id], function (v) { S.pick[id] = v; }, it[1], it[2], S.sending)); });
       card.appendChild(l);
+      if (s.fine) card.appendChild(el("p", { class: "muted small", text: s.fine }));
     });
     card.appendChild(el("h2", { text: "Anything else?" }));
-    var nt = el("textarea", { rows: "3", maxlength: "1000", placeholder: "Dates to avoid, access, or anything you'd like us to know (optional)" }); nt.value = S.note;
+    var nt = el("textarea", { rows: "3", maxlength: "1000", placeholder: "Dates to avoid, access, someone to pass the sale details to, or anything else you'd like us to know (optional)" }); nt.value = S.note;
     nt.addEventListener("input", function () { S.note = nt.value; });
     card.appendChild(nt);
     card.appendChild(el("p", { class: "muted small", text: "These services are chargeable and not part of your management or cleaning fees. Nothing is booked until you've approved the quote." }));
     if (S.err) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
-    card.appendChild(el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending ? "Sending…" : "Request my quotes", on: { click: send } })]));
+    card.appendChild(el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending ? "Sending…" : "Send my request", on: { click: send } })]));
     card.appendChild(el("p", { class: "muted small" }, ["Questions? Email ", el("a", { href: "mailto:" + MAIL, text: MAIL }), " or call " + PHONE + "."]));
     card.appendChild(legal());
     app.appendChild(card);
@@ -102,9 +108,9 @@
   function send() {
     S.err = "";
     var props = M.p.length > 1 ? M.p.filter(function (p) { return S.props[p]; }) : M.p.slice();
-    var body = { kind: "winter-works", t: M.t, props: props, clean: picked("clean"), report: picked("report").length > 0, outdoor: picked("outdoor"), heating: picked("heating").length > 0, note: S.note.trim().slice(0, 1000), at: new Date().toISOString() };
-    if (M.p.length > 1 && !props.length) { S.err = "Please tick which properties this is for."; render(); return; }
-    if (!body.clean.length && !body.report && !body.outdoor.length && !body.heating && !body.note) { S.err = "Please tick at least one thing, or tell us what you'd like in the box."; render(); return; }
+    var body = { kind: "winter-works", t: M.t, props: props, clean: picked("clean"), report: picked("report").length > 0, outdoor: picked("outdoor"), heating: picked("heating").length > 0, sale: picked("sale").length > 0, saleOther: picked("sale").indexOf("other") >= 0, invest: picked("invest").length > 0, note: S.note.trim().slice(0, 1000), at: new Date().toISOString() };
+    if (M.p.length > 1 && !props.length && (body.clean.length || body.report || body.outdoor.length || body.heating)) { S.err = "Please tick which properties this is for."; render(); return; }
+    if (!body.clean.length && !body.report && !body.outdoor.length && !body.heating && !body.sale && !body.invest && !body.note) { S.err = "Please tick at least one thing, or tell us what you'd like in the box."; render(); return; }
     if (M.demo || !M.h) { done(body); return; }
     S.sending = true; render();
     var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) };
@@ -123,6 +129,8 @@
     var works = body.clean.length || body.report || body.outdoor.length;
     if (works) card.appendChild(el("p", { text: "One of our contractors will quote for what you've asked for, and we'll send you the quote to approve. Nothing is booked until you've approved it." }));
     if (body.heating) card.appendChild(el("p", { text: "We've noted your interest in smart heating control and will be in touch with the details." }));
+    if (body.sale) card.appendChild(el("p", { text: "We'll be in touch with the details of the properties for sale." }));
+    if (body.invest) card.appendChild(el("p", { text: "We'll keep you informed as future investment opportunities develop." }));
     card.appendChild(el("p", { class: "muted small", text: "Want to change something? Just open the link in our email again and send it again — we'll use your latest answers." }));
     card.appendChild(legal());
     app.appendChild(card);
