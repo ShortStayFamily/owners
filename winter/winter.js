@@ -1,4 +1,4 @@
-/* Winter works requests — owners.shortstay.family/winter/
+/* Winter works requests (+ smart heating interest, "heating", 19 Dec 2026) — owners.shortstay.family/winter/
    Opened from the Request a quote buttons in the quarterly Owner Update (Brevo). Each owner's link carries a summary in #m=
    (base64url JSON): {v:1, t: token, h: hook, b: "sssa"|"efhh", n: first name, p: [property names], x: expiry YYYY-MM-DD}
    and optionally &s=clean|report|outdoor (the section whose button they pressed, opened first). Nothing is sent until
@@ -23,7 +23,9 @@
     { k: "outdoor", h: "Gardens, windows and landscaping", w: "Get in touch early so we can schedule the work ahead of the 2027 season.", items: [
       ["garden", "Seasonal garden work", ""],
       ["landscape", "Landscaping", ""],
-      ["windows", "Extra window cleaning", ""]] }
+      ["windows", "Extra window cleaning", ""]] },
+    { k: "heating", h: "Smart heating control", w: "Using Seam, compatible smart thermostats connect to our booking system, so the heating is turned down between stays and during empty periods, then warmed up again before guests arrive. Estimated cost £10 + VAT a month.", items: [
+      ["heating", "Yes, I'm interested in smart heating control", "Lower energy bills through greater control of heating between stays and during voids"]] }
   ];
   var app = document.getElementById("app");
   function el(tag, a, kids) {
@@ -69,7 +71,7 @@
     var card = el("div", { class: "card" });
     card.appendChild(head("Winter works"));
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
-    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter. Each item is chargeable: one of our contractors will quote first, and we'll send you the quote to approve." }));
+    card.appendChild(el("p", { text: "Hi " + M.n + ", tick anything you'd like us to arrange this winter. The works are chargeable: one of our contractors will quote first, and we'll send you the quote to approve." }));
     if (M.p.length > 1) {
       card.appendChild(el("h2", { text: "Which properties?" }));
       var pl = el("div", { class: "list" });
@@ -101,9 +103,9 @@
   function send() {
     S.err = "";
     var props = M.p.length > 1 ? M.p.filter(function (p) { return S.props[p]; }) : M.p.slice();
-    var body = { kind: "winter-works", t: M.t, props: props, clean: picked("clean"), report: picked("report").length > 0, outdoor: picked("outdoor"), note: S.note.trim().slice(0, 1000), at: new Date().toISOString() };
+    var body = { kind: "winter-works", t: M.t, props: props, clean: picked("clean"), report: picked("report").length > 0, outdoor: picked("outdoor"), heating: picked("heating").length > 0, note: S.note.trim().slice(0, 1000), at: new Date().toISOString() };
     if (M.p.length > 1 && !props.length) { S.err = "Please tick which properties this is for."; render(); return; }
-    if (!body.clean.length && !body.report && !body.outdoor.length && !body.note) { S.err = "Please tick at least one thing, or tell us what you'd like in the box."; render(); return; }
+    if (!body.clean.length && !body.report && !body.outdoor.length && !body.heating && !body.note) { S.err = "Please tick at least one thing, or tell us what you'd like in the box."; render(); return; }
     if (M.demo || !M.h) { done(body); return; }
     S.sending = true; render();
     var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) };
@@ -119,7 +121,9 @@
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing was sent." }));
     card.appendChild(el("div", { class: "tick" }, [el("span", { text: "✓" })]));
     card.appendChild(el("p", {}, [el("b", { text: "Thanks, " + M.n + " — we've got your request." })]));
-    card.appendChild(el("p", { text: "One of our contractors will quote for what you've asked for, and we'll send you the quote to approve. Nothing is booked until you've approved it." }));
+    var works = body.clean.length || body.report || body.outdoor.length;
+    if (works) card.appendChild(el("p", { text: "One of our contractors will quote for what you've asked for, and we'll send you the quote to approve. Nothing is booked until you've approved it." }));
+    if (body.heating) card.appendChild(el("p", { text: "We've noted your interest in smart heating control and will be in touch with the details." }));
     card.appendChild(el("p", { class: "muted small", text: "Want to change something? Just open the link in our email again and send it again — we'll use your latest answers." }));
     card.appendChild(legal());
     app.appendChild(card);
