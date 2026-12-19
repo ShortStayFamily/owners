@@ -84,9 +84,11 @@
     } else if (M.p.length === 1) {
       card.appendChild(el("div", { class: "note" }, ["For ", el("b", { text: M.p[0] })]));
     }
-    var first = SECT.filter(function (s) { return s.k === P.s; }).concat(SECT.filter(function (s) { return s.k !== P.s; }));
+    /* winter works sections: the one whose button they pressed comes first; sale and investment always stay at the bottom, just above "Anything else?", and the page scrolls to them (Jordan, 19 Dec 2026) */
+    var stay = P.s === "sale" || P.s === "invest";
+    var first = stay ? SECT.slice() : SECT.filter(function (s) { return s.k === P.s; }).concat(SECT.filter(function (s) { return s.k !== P.s; }));
     first.forEach(function (s) {
-      card.appendChild(el("h2", { text: s.h }));
+      card.appendChild(el("h2", { id: "sec-" + s.k, text: s.h }));
       card.appendChild(el("p", { class: "muted small", text: s.w }));
       var l = el("div", { class: "list" });
       s.items.forEach(function (it) { var id = s.k + ":" + it[0]; l.appendChild(row(S.pick[id], function (v) { S.pick[id] = v; }, it[1], it[2], S.sending)); });
@@ -103,6 +105,7 @@
     card.appendChild(el("p", { class: "muted small" }, ["Questions? Email ", el("a", { href: "mailto:" + MAIL, text: MAIL }), " or call " + PHONE + "."]));
     card.appendChild(legal());
     app.appendChild(card);
+    if (stay && !S.scrolled) { S.scrolled = true; var tg = document.getElementById("sec-" + P.s); if (tg && tg.scrollIntoView) tg.scrollIntoView(); }
   }
   function picked(k) { return Object.keys(S.pick).filter(function (id) { return S.pick[id] && id.indexOf(k + ":") === 0; }).map(function (id) { return id.slice(k.length + 1); }); }
   function send() {
