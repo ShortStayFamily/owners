@@ -4,6 +4,8 @@
 .plan .when{font-weight:700;font-size:14px}
 .plan .pr{display:block;font-size:18px;font-weight:700}
 .plan .what{font-size:14px;color:var(--muted)}
+.plan .ch{display:block;font-size:14px;font-weight:600;margin:2px 0 3px}
+p.hi{margin-bottom:4px}
 .big{font-size:16px;padding:14px 22px}
 .sugrow{display:flex;align-items:center;gap:8px}
 .fld .sugrow input[type=text]{width:160px;flex:none}

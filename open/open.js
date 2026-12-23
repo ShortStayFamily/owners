@@ -2,7 +2,7 @@
    Opened from the buttons in the Family Suite's Open 2027 email to an owner (sent from reservations@shortstay.family).
    The link carries the plan in #m= (base64url JSON):
    {v:1, t: token, h: hook, b: brand (sssa|efhh|stapc), p: property, o: owner first name,
-    st: [{w: "11 January 2027", pr: "£12,500", x: "10 nights £15,000" (optional), d: "what happens then"}],
+    st: [{w: "11 January 2027", pr: "£12,500", x: "10 nights £15,000" (optional), c: "where it's advertised" (optional), d: "what happens then"}],
     n: note under the plan, ph: phone}
    and optionally &a=agree|suggest|call (the email button pressed).
    The owner's answer posts {kind:"owner-approval", t, act, note, at} to the same Zapier workflow as repair approvals
@@ -21,8 +21,8 @@
   };
   var HOOK_OK = /^https:\/\/hooks\.zapier\.com\/hooks\/catch\/\d+\/[A-Za-z0-9]+\/?$/;
   var DEMO = { v: 1, t: "DEMOdemoDEMOdemo0000", h: "", b: "sssa", p: "Flat 2, 9 North Street", o: "Alex", ph: "01334 845 845", demo: true,
-    st: [{ w: "11 January 2027", pr: "£9,250", x: "", d: "Open week offered on our websites, Open Experiences, Airbnb, Booking.com and Vrbo — a 7-night minimum, non-refundable." },
-         { w: "11 April 2027", pr: "£8,500", x: "", d: "We reduce the minimum stay to the right length for demand at that point." },
+    st: [{ w: "11 January 2027", pr: "£9,250", x: "", c: "Our own websites, Open Experiences and Booking.com", d: "Open week offered on our websites, Open Experiences, Airbnb, Booking.com and Vrbo — a 7-night minimum, non-refundable." },
+         { w: "11 April 2027", pr: "£8,500", x: "", c: "Our own websites, Open Experiences and Booking.com", d: "We reduce the minimum stay to the right length for demand at that point." },
          { w: "From 11 May 2027", pr: "", x: "", d: "We adjust the price and minimum stay at our discretion to give your home the best chance of booking." }],
     n: "Prices are your rental for the stay — the rate our standard commission is calculated from." };
   var app = document.getElementById("app");
@@ -51,7 +51,7 @@
     var m = JSON.parse(b64u(P.m || ""));
     if (!m || m.v !== 1 || !/^[A-Za-z0-9_-]{16,64}$/.test(m.t || "") || !Array.isArray(m.st) || !m.st.length) throw new Error("bad");
     return { v: 1, t: m.t, h: HOOK_OK.test(m.h || "") ? m.h : "", b: BRANDS[m.b] ? m.b : "sssa", p: str(m.p, 160), o: str(m.o, 40), ph: str(m.ph, 30) || "01334 845 845",
-      st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
+      st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), c: str(s && s.c, 200), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
   }
   var M, S = { act: "", note: "", sug: [], open: false, sending: false, err: "" };
   function head(t) { var B = BRANDS[M.b]; return el("div", { class: "top" }, [el("div", {}, [el("div", { class: "eyebrow", text: B.n + " · " + M.p }), el("h1", { text: t })]), el("img", { src: B.img, alt: B.n })]); }
@@ -70,9 +70,11 @@
     var card = el("div", { class: "card" });
     card.appendChild(head("Your Open week plan"));
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
-    card.appendChild(el("p", { text: (M.o ? "Hi " + M.o + ", a" : "A") + "s we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week." }));
+    /* "Hi Craig," on its own line, then the message (Jordan, 23 Dec 2026) */
+    if (M.o) card.appendChild(el("p", { class: "hi", text: "Hi " + M.o + "," }));
+    card.appendChild(el("p", { text: "As we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week." }));
     card.appendChild(el("ul", { class: "plan" }, M.st.map(function (s) {
-      return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, el("span", { class: "what", text: s.d })])]);
+      return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, s.c ? el("span", { class: "ch", text: "Advertised on: " + s.c }) : null, el("span", { class: "what", text: s.d })])]);
     })));
     if (M.n) card.appendChild(el("p", { class: "muted small", text: M.n }));
     if (S.err) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
@@ -127,7 +129,7 @@
     app.textContent = "";
     var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : "We'll call you";
     var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
-      : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our reservations team will look at them and be in touch."
+      : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our revenue management and reservations team will assess them and be in touch."
       : "Our reservations team will call you to talk the plan through before anything changes.";
     app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Just reply to our email." })]));
     window.scrollTo(0, 0);
