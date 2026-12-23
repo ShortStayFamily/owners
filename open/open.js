@@ -77,7 +77,7 @@
     if (M.o) card.appendChild(el("p", { class: "hi", text: "Hi " + M.o + "," }));
     card.appendChild(el("p", { text: "As we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week. Please let us know your answer using one of the options below." }));
     card.appendChild(el("ul", { class: "plan" }, M.st.map(function (s) {
-      return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, s.c ? el("span", { class: "ch", text: "Advertised on: " + s.c }) : null, el("span", { class: "what", text: s.d })])]);
+      return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, s.c ? el("span", { class: "ch", text: "Distributed via: " + s.c }) : null, el("span", { class: "what", text: s.d })])]);
     })));
     if (M.n) card.appendChild(el("p", { class: "muted small", text: M.n }));
     /* the owner must answer, and confirms their name when they agree (Jordan, 23 Dec 2026) */
