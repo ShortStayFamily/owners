@@ -118,7 +118,7 @@
         el("b", { text: "My property isn't available for The Open" }),
         el("p", { class: "muted small", text: "That's absolutely fine, and thank you for letting us know. So we can update our plans, could you tell us which of these fits best?" }),
         el("label", { class: "small", for: "o-why", text: "Which fits best" }), sel, oth,
-        el("label", { class: "small", for: "o-nm", text: "And just to confirm your name for our records" }), nmi,
+        el("label", { class: "small", for: "o-nm", text: "Please confirm your name" }), nmi,
         S.open ? null : nt,
         S.err ? el("p", { class: "err", role: "alert", text: S.err }) : null,
         el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "na" ? "Sending…" : "Send", on: { click: function () { send("na"); } } }),
@@ -141,7 +141,7 @@
     }
     if (act === "na") {
       if (!S.why) { S.err = "Could you pick the option that fits best?"; render(); var w = document.getElementById("o-why"); if (w) w.focus(); return; }
-      if (!S.nm.trim()) { S.err = "Could you add your name for our records?"; render(); var nn = document.getElementById("o-nm"); if (nn) nn.focus(); return; }
+      if (!S.nm.trim()) { S.err = "Please confirm your name."; render(); var nn = document.getElementById("o-nm"); if (nn) nn.focus(); return; }
       note = "Not available for The Open: " + S.why + (S.why === "Other" && S.whyO.trim() ? ": " + S.whyO.trim().replace(/[.\n]+/g, " ") : "") + ". Confirmed by " + S.nm.trim().replace(/[.\n]+/g, " ") + "." + (note ? " " + note : "");
     }
     var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" || act === "na" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
