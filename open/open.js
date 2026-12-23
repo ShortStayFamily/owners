@@ -23,7 +23,7 @@
   var DEMO = { v: 1, t: "DEMOdemoDEMOdemo0000", h: "", b: "sssa", p: "Flat 2, 9 North Street", o: "Alex", ph: "01334 845 845", demo: true,
     st: [{ w: "11 January 2027", pr: "£9,250", x: "", c: "Our own websites, Open Experiences and Booking.com", d: "Open week offered on our websites, Open Experiences, Airbnb, Booking.com and Vrbo — a 7-night minimum, non-refundable." },
          { w: "11 April 2027", pr: "£8,500", x: "", c: "Our own websites, Open Experiences and Booking.com", d: "We reduce the minimum stay to the right length for demand at that point." },
-         { w: "From 11 May 2027", pr: "", x: "", d: "We adjust the price and minimum stay at our discretion to give your home the best chance of booking." }],
+         { w: "From 11 May 2027", pr: "", x: "", d: "From here it's at our discretion: we have full latitude to reduce the minimum stay, splitting the week into shorter stays, and to price to demand in what is by then a fluid market." }],
     n: "Prices are your rental for the stay — the rate our standard commission is calculated from." };
   var app = document.getElementById("app");
   function el(tag, a, kids) {
@@ -81,7 +81,7 @@
     card.appendChild(el("div", { class: "btns" }, [
       el("button", { class: "btn primary report big", type: "button", disabled: S.sending, text: S.sending && S.act === "agree" ? "Sending…" : "Yes — I agree to the full plan", on: { click: function () { send("agree"); } } })
     ]));
-    card.appendChild(el("p", { class: "muted small", text: "Agreeing covers every step above, including our discretion from May, until your home is booked for Open week. We'll let you know when it is." }));
+    card.appendChild(el("p", { class: "muted small", text: "Agreeing covers every step above until your home is booked for Open week. From May it's at our discretion: we have full latitude to reduce the minimum stay, splitting the week into shorter stays, and to price to demand in what will be a fluid market at that point. We'll let you know as soon as it's booked." }));
     var nt = el("textarea", { id: "o-nt", rows: "2", maxlength: "1000", placeholder: "Anything you'd like us to know (optional)" }); nt.value = S.note;
     nt.addEventListener("input", function () { S.note = nt.value; });
     if (S.open) {
