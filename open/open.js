@@ -75,11 +75,15 @@
     if (M.demo) card.appendChild(el("p", { class: "note", text: "Preview — nothing will be sent." }));
     /* "Hi Craig," on its own line, then the message (Jordan, 23 Dec 2026) */
     if (M.o) card.appendChild(el("p", { class: "hi", text: "Hi " + M.o + "," }));
-    card.appendChild(el("p", { text: "As we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week." }));
+    card.appendChild(el("p", { text: "As we progress our strategy for the 155th Open (St Andrews, 11–18 July 2027), here is the next stage of the plan for " + M.p + ": the price and minimum stay at each review between now and Open week. Please let us know your answer using one of the options below." }));
     card.appendChild(el("ul", { class: "plan" }, M.st.map(function (s) {
       return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, s.c ? el("span", { class: "ch", text: "Advertised on: " + s.c }) : null, el("span", { class: "what", text: s.d })])]);
     })));
     if (M.n) card.appendChild(el("p", { class: "muted small", text: M.n }));
+    /* the owner must answer, and confirms their name when they agree (Jordan, 23 Dec 2026) */
+    card.appendChild(el("p", { class: "act", text: "Action needed: please choose one of the options below so we can put your plan in place." }));
+    if (!S.na && !S.open) { var nma = el("input", { id: "o-nma", type: "text", maxlength: "80", placeholder: "Your full name", autocomplete: "name" }); nma.value = S.nm; nma.addEventListener("input", function () { S.nm = nma.value; });
+      card.appendChild(el("div", { class: "fld nafld" }, [el("label", { class: "small", for: "o-nma", text: "Please confirm your name" }), nma])); }
     if (S.err && !S.na) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
     card.appendChild(el("div", { class: "btns" }, [
       el("button", { class: "btn primary report big", type: "button", disabled: S.sending, text: S.sending && S.act === "agree" ? "Sending…" : "Yes — I agree to the full plan", on: { click: function () { send("agree"); } } })
@@ -138,6 +142,11 @@
       v = sugRows();
       if (v.bad >= 0 || !v.rows.length) { S.err = v.bad >= 0 ? "Please check the line for " + M.st[v.bad].w + ": the price in pounds (e.g. 9000) and the minimum stay in nights (1 to 14)." : "Please enter at least one price or minimum stay."; render(); var g = document.getElementById("o-pr" + Math.max(0, v.bad)); if (g) g.focus(); return; }
       note = "Suggested prices: " + v.rows.map(function (r) { return r.w + (r.pr != null ? " £" + r.pr : "") + (r.min != null ? ", min " + r.min + " nights" : ""); }).join("; ") + (note ? ". " + note : "");
+    }
+    if (act === "agree") {
+      if (S.open || S.na) { S.open = false; S.na = false; }
+      if (!S.nm.trim()) { S.err = "Please confirm your name."; render(); var na1 = document.getElementById("o-nma"); if (na1) na1.focus(); return; }
+      note = "Agreed by " + S.nm.trim().replace(/[.\n]+/g, " ") + "." + (note ? " " + note : "");
     }
     if (act === "na") {
       if (!S.why) { S.err = "Could you pick the option that fits best?"; render(); var w = document.getElementById("o-why"); if (w) w.focus(); return; }
