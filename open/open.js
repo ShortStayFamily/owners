@@ -4,12 +4,14 @@
    {v:1, t: token, h: hook, b: brand (sssa|efhh|stapc), p: property, o: owner first name,
     st: [{w: "11 January 2027", pr: "£12,500", x: "10 nights £15,000" (optional), c: "where it's advertised" (optional), d: "what happens then"}],
     n: note under the plan, ph: phone}
-   and optionally &a=agree|suggest|call (the email button pressed).
+   and optionally &a=agree|suggest|na|call (the email button pressed).
    The owner's answer posts {kind:"owner-approval", t, act, note, at} to the same Zapier workflow as repair approvals
    ("Family Suite — owner approvals"), which saves it for the Family Suite:
      agree   → act "approve"  (the whole plan, including our discretion from May)
      suggest → act "decline"  with the owner's own figures in the note, one per plan date, the same dates as our plan
                ("Suggested prices: 11 January 2027 £9000, min 7 nights; 11 April 2027 £8500, min 4 nights; …")
+     na      → act "decline" with the note "Not available for The Open: <reason>[: details]. <note>" — the reason is Own use,
+               including family / Sold commercially elsewhere / Other (Jordan, 23 Dec 2026). The Suite reads the note's start.
      call    → act "call" (no longer offered — all contact by email, 15 Dec 2026)
    Nothing is stored on this site. Prices we act on always come from the Suite, never from this page. #demo shows a sample. */
 (function () {
@@ -53,7 +55,8 @@
     return { v: 1, t: m.t, h: HOOK_OK.test(m.h || "") ? m.h : "", b: BRANDS[m.b] ? m.b : "sssa", p: str(m.p, 160), o: str(m.o, 40), ph: str(m.ph, 30) || "01334 845 845",
       st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), c: str(s && s.c, 200), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
   }
-  var M, S = { act: "", note: "", sug: [], open: false, sending: false, err: "" };
+  var M, S = { act: "", note: "", sug: [], open: false, na: false, why: "", whyO: "", sending: false, err: "" };
+  var WHY = ["Own use, including family", "Sold commercially elsewhere", "Other"];
   function head(t) { var B = BRANDS[M.b]; return el("div", { class: "top" }, [el("div", {}, [el("div", { class: "eyebrow", text: B.n + " · " + M.p }), el("h1", { text: t })]), el("img", { src: B.img, alt: B.n })]); }
   function num(x, lo, hi) { var v = String(x == null ? "" : x).replace(/[£,\s]/g, ""); if (v === "") return null; if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) return NaN; v = Math.round(+v); return v < lo || v > hi ? NaN : v; }
   function sugRow(i) { return S.sug[i] = S.sug[i] || { pr: "", min: "" }; }
@@ -99,10 +102,26 @@
         nt,
         el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "suggest" ? "Sending…" : "Send my figures", on: { click: function () { send("suggest"); } } })])
       ]));
-    } else card.appendChild(el("div", { class: "fld" }, [nt]));
+    } else if (!S.na) card.appendChild(el("div", { class: "fld" }, [nt]));
     /* no "Call me first": all owner contact about the Open is by email (Jordan, 15 Dec 2026) */
-    if (!S.open) card.appendChild(el("div", { class: "btns mt" }, [
-      el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest my own figures", on: { click: function () { S.open = true; S.err = ""; render(); var g = document.getElementById("o-pr0"); if (g) g.focus(); } } })
+    if (!S.open && !S.na) card.appendChild(el("div", { class: "btns mt" }, [
+      el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Suggest my own figures", on: { click: function () { S.open = true; S.na = false; S.err = ""; render(); var g = document.getElementById("o-pr0"); if (g) g.focus(); } } })
+    ]));
+    /* "My property isn't available for The Open", with why (Jordan, 23 Dec 2026) */
+    if (S.na) {
+      var sel = el("select", { id: "o-why", "aria-label": "Why it isn't available" }, [el("option", { value: "", text: "Please choose…" })].concat(WHY.map(function (w) { var o = el("option", { value: w, text: w }); if (S.why === w) o.selected = true; return o; })));
+      sel.addEventListener("change", function () { S.why = sel.value; render(); var g = document.getElementById(S.why === "Other" ? "o-whyo" : "o-why"); if (g) g.focus(); });
+      var oth = null;
+      if (S.why === "Other") { oth = el("input", { id: "o-whyo", type: "text", maxlength: "200", placeholder: "Please tell us why", autocomplete: "off" }); oth.value = S.whyO; oth.addEventListener("input", function () { S.whyO = oth.value; }); }
+      card.appendChild(el("div", { class: "fld nafld" }, [
+        el("b", { text: "My property isn't available for The Open" }),
+        el("label", { class: "small", for: "o-why", text: "Why is that?" }), sel, oth,
+        S.open ? null : nt,
+        el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "na" ? "Sending…" : "Send", on: { click: function () { send("na"); } } }),
+          el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Cancel", on: { click: function () { S.na = false; S.err = ""; render(); } } })])
+      ]));
+    } else card.appendChild(el("div", { class: "btns mt" }, [
+      el("button", { class: "btn report", type: "button", disabled: S.sending, text: "My property isn't available for The Open", on: { click: function () { S.na = true; S.open = false; S.err = ""; render(); var g = document.getElementById("o-why"); if (g) g.focus(); } } })
     ]));
     card.appendChild(el("p", { class: "muted small", text: "Questions? Just reply to our email." }));
     card.appendChild(el("p", { class: "legal", text: "Short Stay Family, St Andrews Property Co and East Fife Holiday Homes are trading names of Short Stay St Andrews Ltd." }));
@@ -116,7 +135,12 @@
       if (v.bad >= 0 || !v.rows.length) { S.err = v.bad >= 0 ? "Please check the line for " + M.st[v.bad].w + ": the price in pounds (e.g. 9000) and the minimum stay in nights (1 to 14)." : "Please enter at least one price or minimum stay."; render(); var g = document.getElementById("o-pr" + Math.max(0, v.bad)); if (g) g.focus(); return; }
       note = "Suggested prices: " + v.rows.map(function (r) { return r.w + (r.pr != null ? " £" + r.pr : "") + (r.min != null ? ", min " + r.min + " nights" : ""); }).join("; ") + (note ? ". " + note : "");
     }
-    var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
+    if (act === "na") {
+      if (!S.why) { S.err = "Please choose why your property isn't available."; render(); var w = document.getElementById("o-why"); if (w) w.focus(); return; }
+      if (S.why === "Other" && !S.whyO.trim()) { S.err = "Please tell us why your property isn't available."; render(); var o = document.getElementById("o-whyo"); if (o) o.focus(); return; }
+      note = "Not available for The Open: " + S.why + (S.why === "Other" ? ": " + S.whyO.trim().replace(/[.\n]+/g, " ") : "") + "." + (note ? " " + note : "");
+    }
+    var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" || act === "na" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
     if (M.demo || !M.h) { done(v); return; }
     S.sending = true; render();
     var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) };
@@ -127,13 +151,14 @@
   }
   function done(v) {
     app.textContent = "";
-    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : "We'll call you";
+    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : S.act === "na" ? "Thank you for letting us know" : "We'll call you";
     var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
       : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our revenue management and reservations team will assess them and be in touch."
+      : S.act === "na" ? "We've noted that " + M.p + " isn't available for The Open (" + (S.why === "Other" ? S.whyO.trim() : S.why.charAt(0).toLowerCase() + S.why.slice(1)) + "), and we'll take it off our plans."
       : "Our reservations team will call you to talk the plan through before anything changes.";
     app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Just reply to our email." })]));
     window.scrollTo(0, 0);
   }
-  try { M = read(); if (P.a === "suggest") S.open = true; render(); if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-pr0"); if (g) g.focus(); } }
+  try { M = read(); if (P.a === "suggest") S.open = true; if (P.a === "na") S.na = true; render(); if (P.a === "na") { var y = document.getElementById("o-why"); if (y) y.focus(); } if (P.a === "agree") { var b = app.querySelector(".btns button"); if (b) b.focus(); } else if (P.a === "suggest") { var g = document.getElementById("o-pr0"); if (g) g.focus(); } }
   catch (e) { app.textContent = ""; app.appendChild(el("div", { class: "card" }, [el("h1", { text: "This link isn't complete" }), el("p", { text: "Please use the buttons in our email, or simply reply to it." })])); }
 })();

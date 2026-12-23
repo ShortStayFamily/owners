@@ -18,3 +18,5 @@ p.hi{margin-bottom:4px}
 .sugt tbody th{white-space:nowrap;font-weight:700}
 .fld .sugt .sugrow input[type=text]{width:7.5em}.fld .sugt .sugrow input.mn[type=text]{width:3.5em}
 @media (max-width:520px){.sugt tbody th{white-space:normal}.fld .sugt .sugrow input[type=text]{width:6em}}
+.nafld select,.nafld input[type=text]{display:block;width:100%;max-width:420px;margin:4px 0 8px;font:inherit;padding:8px 10px;border:1px solid var(--line,#d9d4c7);border-radius:8px;background:#fff;box-sizing:border-box}
+.nafld label{display:block;margin-top:6px}
