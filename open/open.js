@@ -55,7 +55,7 @@
     return { v: 1, t: m.t, h: HOOK_OK.test(m.h || "") ? m.h : "", b: BRANDS[m.b] ? m.b : "sssa", p: str(m.p, 160), o: str(m.o, 40), ph: str(m.ph, 30) || "01334 845 845",
       st: m.st.slice(0, 5).map(function (s) { return { w: str(s && s.w, 40), pr: str(s && s.pr, 30), x: str(s && s.x, 60), c: str(s && s.c, 200), d: str(s && s.d, 300) }; }), n: str(m.n, 300) };
   }
-  var M, S = { act: "", note: "", sug: [], open: false, na: false, why: "", whyO: "", sending: false, err: "" };
+  var M, S = { act: "", note: "", sug: [], open: false, na: false, why: "", whyO: "", nm: "", sending: false, err: "" };
   var WHY = ["Own use, including family", "Sold commercially elsewhere", "Other"];
   function head(t) { var B = BRANDS[M.b]; return el("div", { class: "top" }, [el("div", {}, [el("div", { class: "eyebrow", text: B.n + " · " + M.p }), el("h1", { text: t })]), el("img", { src: B.img, alt: B.n })]); }
   function num(x, lo, hi) { var v = String(x == null ? "" : x).replace(/[£,\s]/g, ""); if (v === "") return null; if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) return NaN; v = Math.round(+v); return v < lo || v > hi ? NaN : v; }
@@ -80,7 +80,7 @@
       return el("li", {}, [el("div", { class: "when", text: s.w }), el("div", {}, [s.pr ? el("span", { class: "pr", text: s.pr + " for the week" }) : null, s.x ? el("span", { class: "what", text: s.x }) : null, s.x ? el("br") : null, s.c ? el("span", { class: "ch", text: "Advertised on: " + s.c }) : null, el("span", { class: "what", text: s.d })])]);
     })));
     if (M.n) card.appendChild(el("p", { class: "muted small", text: M.n }));
-    if (S.err) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
+    if (S.err && !S.na) card.appendChild(el("p", { class: "err", role: "alert", text: S.err }));
     card.appendChild(el("div", { class: "btns" }, [
       el("button", { class: "btn primary report big", type: "button", disabled: S.sending, text: S.sending && S.act === "agree" ? "Sending…" : "Yes — I agree to the full plan", on: { click: function () { send("agree"); } } })
     ]));
@@ -109,14 +109,18 @@
     ]));
     /* "My property isn't available for The Open", with why (Jordan, 23 Dec 2026) */
     if (S.na) {
-      var sel = el("select", { id: "o-why", "aria-label": "Why it isn't available" }, [el("option", { value: "", text: "Please choose…" })].concat(WHY.map(function (w) { var o = el("option", { value: w, text: w }); if (S.why === w) o.selected = true; return o; })));
+      var sel = el("select", { id: "o-why", "aria-label": "Which fits best" }, [el("option", { value: "", text: "Choose one…" })].concat(WHY.map(function (w) { var o = el("option", { value: w, text: w }); if (S.why === w) o.selected = true; return o; })));
       sel.addEventListener("change", function () { S.why = sel.value; render(); var g = document.getElementById(S.why === "Other" ? "o-whyo" : "o-why"); if (g) g.focus(); });
       var oth = null;
-      if (S.why === "Other") { oth = el("input", { id: "o-whyo", type: "text", maxlength: "200", placeholder: "Please tell us why", autocomplete: "off" }); oth.value = S.whyO; oth.addEventListener("input", function () { S.whyO = oth.value; }); }
+      if (S.why === "Other") { oth = el("input", { id: "o-whyo", type: "text", maxlength: "200", placeholder: "A few words, if you'd like (optional)", autocomplete: "off", "aria-label": "Anything you'd like to add (optional)" }); oth.value = S.whyO; oth.addEventListener("input", function () { S.whyO = oth.value; }); }
+      var nmi = el("input", { id: "o-nm", type: "text", maxlength: "80", placeholder: "Your full name", autocomplete: "name" }); nmi.value = S.nm; nmi.addEventListener("input", function () { S.nm = nmi.value; });
       card.appendChild(el("div", { class: "fld nafld" }, [
         el("b", { text: "My property isn't available for The Open" }),
-        el("label", { class: "small", for: "o-why", text: "Why is that?" }), sel, oth,
+        el("p", { class: "muted small", text: "That's absolutely fine, and thank you for letting us know. So we can update our plans, could you tell us which of these fits best?" }),
+        el("label", { class: "small", for: "o-why", text: "Which fits best" }), sel, oth,
+        el("label", { class: "small", for: "o-nm", text: "And just to confirm your name for our records" }), nmi,
         S.open ? null : nt,
+        S.err ? el("p", { class: "err", role: "alert", text: S.err }) : null,
         el("div", { class: "btns" }, [el("button", { class: "btn primary report", type: "button", disabled: S.sending, text: S.sending && S.act === "na" ? "Sending…" : "Send", on: { click: function () { send("na"); } } }),
           el("button", { class: "btn report", type: "button", disabled: S.sending, text: "Cancel", on: { click: function () { S.na = false; S.err = ""; render(); } } })])
       ]));
@@ -136,9 +140,9 @@
       note = "Suggested prices: " + v.rows.map(function (r) { return r.w + (r.pr != null ? " £" + r.pr : "") + (r.min != null ? ", min " + r.min + " nights" : ""); }).join("; ") + (note ? ". " + note : "");
     }
     if (act === "na") {
-      if (!S.why) { S.err = "Please choose why your property isn't available."; render(); var w = document.getElementById("o-why"); if (w) w.focus(); return; }
-      if (S.why === "Other" && !S.whyO.trim()) { S.err = "Please tell us why your property isn't available."; render(); var o = document.getElementById("o-whyo"); if (o) o.focus(); return; }
-      note = "Not available for The Open: " + S.why + (S.why === "Other" ? ": " + S.whyO.trim().replace(/[.\n]+/g, " ") : "") + "." + (note ? " " + note : "");
+      if (!S.why) { S.err = "Could you pick the option that fits best?"; render(); var w = document.getElementById("o-why"); if (w) w.focus(); return; }
+      if (!S.nm.trim()) { S.err = "Could you add your name for our records?"; render(); var nn = document.getElementById("o-nm"); if (nn) nn.focus(); return; }
+      note = "Not available for The Open: " + S.why + (S.why === "Other" && S.whyO.trim() ? ": " + S.whyO.trim().replace(/[.\n]+/g, " ") : "") + ". Confirmed by " + S.nm.trim().replace(/[.\n]+/g, " ") + "." + (note ? " " + note : "");
     }
     var body = { kind: "owner-approval", t: M.t, act: act === "agree" ? "approve" : act === "suggest" || act === "na" ? "decline" : "call", note: note.slice(0, 1000), at: new Date().toISOString() };
     if (M.demo || !M.h) { done(v); return; }
@@ -151,10 +155,10 @@
   }
   function done(v) {
     app.textContent = "";
-    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : S.act === "na" ? "Thank you for letting us know" : "We'll call you";
+    var t = S.act === "agree" ? "Thank you — agreed" : S.act === "suggest" ? "Thank you — figures received" : S.act === "na" ? "Thank you, " + S.nm.trim().split(/\s+/)[0] : "We'll call you";
     var msg = S.act === "agree" ? "We'll put the plan in place for " + M.p + " and let you know as soon as it's booked for Open week."
       : S.act === "suggest" ? "We've got your figures (" + v.rows.map(function (r) { return r.w.replace(/ 20\d\d$/, "") + (r.pr != null ? " £" + r.pr.toLocaleString("en-GB") : "") + (r.min != null ? ", " + r.min + " nights min" : ""); }).join("; ") + "). Our revenue management and reservations team will assess them and be in touch."
-      : S.act === "na" ? "We've noted that " + M.p + " isn't available for The Open (" + (S.why === "Other" ? S.whyO.trim() : S.why.charAt(0).toLowerCase() + S.why.slice(1)) + "), and we'll take it off our plans."
+      : S.act === "na" ? "We've noted that " + M.p + " won't be available for The Open, and we'll update our plans. If anything changes, just reply to our email and we'll gladly pick it up again."
       : "Our reservations team will call you to talk the plan through before anything changes.";
     app.appendChild(el("div", { class: "card done" }, [head(t), el("p", { text: msg + (M.demo ? " (Preview — nothing was sent.)" : "") }), el("p", { class: "muted small", text: "Questions? Just reply to our email." })]));
     window.scrollTo(0, 0);
